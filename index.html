@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="or">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Real Tailor</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>* { margin:0; padding:0; box-sizing:border-box; } body { background:#060b17; font-family:'Segoe UI',sans-serif; }</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+const shirtM = {
+  chest:"ଛାତି (Chest)", shoulder:"କାନ୍ଧ (Shoulder)", sleeve:"ହାତ (Sleeve)",
+  neck:"ବେକ (Neck)", length:"ଲମ୍ବ (Length)", waist:"କଣ୍ଠ (Waist)"
+};
+const pantM = {
+  waist:"କଣ୍ଠ (Waist)", hips:"ନିତମ୍ବ (Hip)", length:"ଲମ୍ବ (Length)",
+  inseam:"ଭିତର ସିଲେଇ (Inseam)", thigh:"ଆଣ୍ଠୁ ଉପର (Thigh)", knee:"ଆଣ୍ଠୁ (Knee)", bottom:"ପାଦ (Bottom)"
+};
+const emptyM = obj => Object.fromEntries(Object.keys(obj).map(k=>[k,""]));
+const statusMeta = {
+  pending:{label:"⏳ ବାକି", color:"#f59e0b", bg:"#451a03"},
+  ready:{label:"✅ ପ୍ରସ୍ତୁତ", color:"#22c55e", bg:"#052e16"},
+  delivered:{label:"🚚 ଦିଆଗଲା", color:"#60a5fa", bg:"#0c1a2e"}
+};
+
+function App() {
+  const [clients, setClients] = useState([]);
+  const [view, setView] = useState("home");
+  const [selIdx, setSelIdx] = useState(null);
+  const [search, setSearch] = useState("");
+  const [tab, setTab] = useState("shirt");
+  const [showOF, setShowOF] = useState(false);
+  const [form, setForm] = useState({name:"",phone:"",shirt:emptyM(shirtM),pant:emptyM(pantM)});
+  const [oForm, setOForm] = useState({type:"Shirt",fabric:"",price:"",advance:"",orderDate:"",deliveryDate:"",notes:"",status:"pending"});
+
+  const filtered = clients.filter(c=>c.name.toLowerCase().includes(search.toLowerCase())||(c.phone||"").includes(search));
+  const totalPending = clients.reduce((a,c)=>a+(c.orders||[]).filter(o=>o.status==="pending").length,0);
+  const totalReady = clients.reduce((a,c)=>a+(c.orders||[]).filter(o=>o.status==="ready").length,0);
+
+  const saveClient = () => {
+    if(!form.name.trim()) return alert("ନାମ ଲେଖ!");
+    if(selIdx!==null){const u=[...clients];u[selIdx]={...u[selIdx],...form};setClients(u);}
+    else setClients([...clients,{...form,orders:[]}]);
+    setView("home"); setSelIdx(null);
+    setForm({name:"",phone:"",shirt:emptyM(shirtM),pant:emptyM(pantM)});
+  };
+
+  const addOrder = () => {
+    if(!oForm.type) return alert("Type ବାଛ!");
+    const u=[...clients];
+    u[selIdx].orders=[...(u[selIdx].orders||[]),{...oForm,id:Date.now()}];
+    setClients(u);
+    setOForm({type:"Shirt",fabric:"",price:"",advance:"",orderDate:"",deliveryDate:"",notes:"",status:"pending"});
+    setShowOF(false);
+  };
+
+  const updateStatus = (oi,status) => {
+    const u=[...clients]; u[selIdx].orders[oi].status=status; setClients(u);
+  };
+
+  const deleteClient = () => {
+    if(!confirm("Client delete କରିବ?")) return;
+    setClients(clients.filter((_,i)=>i!==selIdx));
+    setView("home");
+  };
+
+  const Inp = ({val,onChange,placeholder="",type="text"}) => (
+    <input type={type} value={val} onChange={onChange} placeholder={placeholder}
+      style={{width:"100%",padding:"11px 14px",borderRadius:10,border:"1.5px solid #1e293b",background:"#0f172a",color:"#f1f5f9",fontSize:14,boxSizing:"border-box",outline:"none"}}/>
+  );
+
+  const TabBtn = ({t,label}) => (
+    <button onClick={()=>setTab(t)}
+      style={{flex:1,padding:"10px",borderRadius:10,border:"none",
+        background:tab===t?"linear-gradient(135deg,#6366f1,#a855f7)":"transparent",
+        color:tab===t?"#fff":"#64748b",fontWeight:700,cursor:"pointer",fontSize:14}}>
+      {label}
+    </button>
+  );
+
+  // HOME
+  if(view==="home") return (
+    <div style={{background:"#060b17",minHeight:"100vh",color:"#f1f5f9",maxWidth:480,margin:"0 auto"}}>
+      <div style={{background:"linear-gradient(135deg,#0ea5e9 0%,#6366f1 50%,#a855f7 100%)",padding:"24px 20px 20px",position:"relative",overflow:"hidden"}}>
+        <div style={{position:"absolute",top:-30,right:-30,width:120,height:120,borderRadius:"50%",background:"rgba(255,255,255,0.07)"}}/>
+        <div style={{position:"absolute",bottom:-20,left:-20,width:80,height:80,borderRadius:"50%",background:"rgba(255,255,255,0.05)"}}/>
+        <div style={{display:"flex",alignItems:"center",gap:12}}>
+          <div style={{fontSize:36}}>✂️</div>
+          <div>
+            <div style={{fontSize:26,fontWeight:800,letterSpacing:1}}>Real Tailor</div>
+            <div style={{fontSize:12,opacity:0.85,letterSpacing:2,textTransform:"uppercase"}}>Client Manager</div>
+          </div>
+        </div>
+      </div>
+
+      <div style={{display:"flex",gap:10,padding:"16px 16px 0"}}>
+        {[[clients.length,"👥","Clients","#6366f1"],[totalPending,"⏳","ବାକି","#f59e0b"],[totalReady,"✅","ପ୍ରସ୍ତୁତ","#22c55e"]].map(([n,icon,label,color])=>(
+          <div key={label} style={{flex:1,background:"#0f172a",borderRadius:14,padding:"12px 8px",textAlign:"center",border:`1.5px solid ${color}22`}}>
+            <div style={{fontSize:18}}>{icon}</div>
+            <div style={{fontSize:24,fontWeight:800,color}}>{n}</div>
+            <div style={{fontSize:11,color:"#64748b"}}>{label}</div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{padding:"14px 16px 0",display:"flex",gap:10}}>
+        <div style={{flex:1,position:"relative"}}>
+          <span style={{position:"absolute",left:12,top:"50%",transform:"translateY(-50%)",color:"#475569"}}>🔍</span>
+          <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="ନାମ କିମ୍ବା ନମ୍ବର ଖୋଜ..."
+            style={{width:"100%",padding:"11px 14px 11px 38px",borderRadius:12,border:"1.5px solid #1e293b",background:"#0f172a",color:"#f1f5f9",fontSize:14,boxSizing:"border-box"}}/>
+        </div>
+        <button onClick={()=>{setSelIdx(null);setForm({name:"",phone:"",shirt:emptyM(shirtM),pant:emptyM(pantM)});setView("add");}}
+          style={{background:"linear-gradient(135deg,#6366f1,#a855f7)",border:"none",borderRadius:12,width:46,fontSize:24,color:"#fff",cursor:"pointer"}}>+</button>
+      </div>
+
+      <div style={{padding:16}}>
+        {filtered.length===0?(
+          <div style={{textAlign:"center",padding:"50px 20px",color:"#334155"}}>
+            <div style={{fontSize:56}}>🧵</div>
+            <div style={{fontSize:16,marginTop:8}}>କୌଣସି client ନାହିଁ</div>
+            <div style={{fontSize:13,marginTop:4}}>+ button ରେ add କର</div>
+          </div>
+        ):filtered.map((c,i)=>{
+          const idx=clients.indexOf(c);
+          const pending=(c.orders||[]).filter(o=>o.status==="pending").length;
+          const ready=(c.orders||[]).filter(o=>o.status==="ready").length;
+          return(
+            <div key={i} onClick={()=>{setSelIdx(idx);setView("detail");}}
+              style={{background:"#0f172a",borderRadius:16,padding:"14px 16px",marginBottom:10,cursor:"pointer",border:"1.5px solid #1e293b",display:"flex",alignItems:"center",gap:14}}>
+              <div style={{width:46,height:46,borderRadius:"50%",background:"linear-gradient(135deg,#6366f1,#a855f7)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,fontWeight:800,flexShrink:0,color:"#fff"}}>
+                {c.name[0].toUpperCase()}
+              </div>
+              <div style={{flex:1}}>
+                <div style={{fontWeight:700,fontSize:16}}>{c.name}</div>
+                <div style={{color:"#64748b",fontSize:13}}>{c.phone||"ନମ୍ବର ନାହିଁ"}</div>
+                <div style={{display:"flex",gap:8,marginTop:4}}>
+                  {pending>0&&<span style={{background:"#451a03",color:"#f59e0b",borderRadius:6,padding:"2px 8px",fontSize:11}}>⏳ {pending} ବାକି</span>}
+                  {ready>0&&<span style={{background:"#052e16",color:"#22c55e",borderRadius:6,padding:"2px 8px",fontSize:11}}>✅ {ready} ପ୍ରସ୍ତୁତ</span>}
+                  {!(pending||ready)&&<span style={{color:"#334155",fontSize:12}}>{(c.orders||[]).length} orders</span>}
+                </div>
+              </div>
+              <div style={{color:"#334155",fontSize:22}}>›</div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  // ADD/EDIT
+  if(view==="add") return (
+    <div style={{background:"#060b17",minHeight:"100vh",color:"#f1f5f9",maxWidth:480,margin:"0 auto"}}>
+      <div style={{background:"linear-gradient(135deg,#0ea5e9,#6366f1)",padding:"16px 20px",display:"flex",alignItems:"center",gap:12}}>
+        <button onClick={()=>setView(selIdx!==null?"detail":"home")}
+          style={{background:"rgba(255,255,255,0.2)",border:"none",color:"#fff",borderRadius:10,width:36,height:36,fontSize:18,cursor:"pointer"}}>←</button>
+        <div style={{fontWeight:700,fontSize:18}}>{selIdx!==null?"Client Edit":"ନୂଆ Client"}</div>
+      </div>
+      <div style={{padding:16}}>
+        <div style={{background:"#0f172a",borderRadius:16,padding:16,marginBottom:14,border:"1.5px solid #1e293b"}}>
+          <div style={{color:"#6366f1",fontWeight:700,marginBottom:12}}>👤 ମୂଳ ତଥ୍ୟ (Basic Info)</div>
+          <div style={{marginBottom:12}}>
+            <div style={{fontSize:12,color:"#64748b",marginBottom:5}}>ନାମ *</div>
+            <Inp val={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Client ନାମ ଲେଖ"/>
+          </div>
+          <div>
+            <div style={{fontSize:12,color:"#64748b",marginBottom:5}}>📞 Phone</div>
+            <Inp val={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} placeholder="Mobile number" type="tel"/>
+          </div>
+        </div>
+
+        <div style={{display:"flex",background:"#0f172a",borderRadius:12,padding:4,marginBottom:14,border:"1.5px solid #1e293b"}}>
+          <TabBtn t="shirt" label="👔 Shirt"/>
+          <TabBtn t="pant" label="👖 Pant"/>
+        </div>
+
+        <div style={{background:"#0f172a",borderRadius:16,padding:16,border:"1.5px solid #1e293b"}}>
+          <div style={{color:"#a855f7",fontWeight:700,marginBottom:12}}>📏 ମାପ (Measurements - inches)</div>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+            {Object.entries(tab==="shirt"?shirtM:pantM).map(([key,label])=>(
+              <div key={key}>
+                <div style={{fontSize:11,color:"#64748b",marginBottom:4}}>{label}</div>
+                <input type="number" value={form[tab][key]}
+                  onChange={e=>setForm({...form,[tab]:{...form[tab],[key]:e.target.value}})}
+                  placeholder='0"'
+                  style={{width:"100%",padding:"9px 10px",borderRadius:8,border:"1.5px solid #1e293b",background:"#060b17",color:"#f1f5f9",fontSize:14,boxSizing:"border-box"}}/>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <button onClick={saveClient}
+          style={{width:"100%",marginTop:16,padding:15,background:"linear-gradient(135deg,#0ea5e9,#6366f1,#a855f7)",color:"#fff",border:"none",borderRadius:14,fontSize:16,fontWeight:800,cursor:"pointer"}}>
+          💾 Save କର
+        </button>
+      </div>
+    </div>
+  );
+
+  // DETAIL
+  if(view==="detail"&&selIdx!==null){
+    const client=clients[selIdx];
+    return(
+      <div style={{background:"#060b17",minHeight:"100vh",color:"#f1f5f9",maxWidth:480,margin:"0 auto"}}>
+        <div style={{background:"linear-gradient(135deg,#0ea5e9,#6366f1,#a855f7)",padding:"16px 20px",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+          <div style={{display:"flex",alignItems:"center",gap:12}}>
+            <button onClick={()=>setView("home")}
+              style={{background:"rgba(255,255,255,0.2)",border:"none",color:"#fff",borderRadius:10,width:36,height:36,fontSize:18,cursor:"pointer"}}>←</button>
+            <div>
+              <div style={{fontWeight:800,fontSize:18}}>{client.name}</div>
+              <div style={{fontSize:12,opacity:0.85}}>{client.phone||"ନମ୍ବର ନାହିଁ"}</div>
+            </div>
+          </div>
+          <div style={{display:"flex",gap:8}}>
+            <button onClick={()=>{setForm({name:client.name,phone:client.phone,shirt:{...client.shirt},pant:{...client.pant}});setView("add");}}
+              style={{background:"rgba(255,255,255,0.2)",border:"none",color:"#fff",borderRadius:10,padding:"7px 12px",cursor:"pointer",fontSize:13}}>✏️</button>
+            <button onClick={deleteClient}
+              style={{background:"rgba(220,38,38,0.5)",border:"none",color:"#fff",borderRadius:10,padding:"7px 12px",cursor:"pointer",fontSize:13}}>🗑️</button>
+          </div>
+        </div>
+
+        <div style={{padding:16}}>
+          <div style={{background:"#0f172a",borderRadius:16,padding:14,marginBottom:14,border:"1.5px solid #1e293b"}}>
+            <div style={{display:"flex",background:"#060b17",borderRadius:10,padding:3,marginBottom:12}}>
+              <TabBtn t="shirt" label="👔 Shirt"/>
+              <TabBtn t="pant" label="👖 Pant"/>
+            </div>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+              {Object.entries(tab==="shirt"?shirtM:pantM).map(([key,label])=>{
+                const val=client[tab]?.[key];
+                return(
+                  <div key={key} style={{background:"#060b17",borderRadius:10,padding:"10px 12px",border:`1.5px solid ${val?"#1e293b":"#0f172a"}`}}>
+                    <div style={{fontSize:10,color:"#475569",marginBottom:2}}>{label}</div>
+                    <div style={{fontWeight:800,fontSize:16,color:val?"#a78bfa":"#1e293b"}}>{val?`${val}"`:"—"}</div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
+            <div style={{fontWeight:700,fontSize:16}}>📦 Orders ({(client.orders||[]).length})</div>
+            <button onClick={()=>setShowOF(!showOF)}
+              style={{background:"linear-gradient(135deg,#6366f1,#a855f7)",border:"none",color:"#fff",borderRadius:10,padding:"8px 16px",cursor:"pointer",fontSize:13,fontWeight:700}}>
+              {showOF?"✕ ବନ୍ଦ":"+ Order"}
+            </button>
+          </div>
+
+          {showOF&&(
+            <div style={{background:"#0f172a",borderRadius:16,padding:16,marginBottom:14,border:"1.5px solid #1e293b"}}>
+              <div style={{marginBottom:10}}>
+                <div style={{fontSize:12,color:"#64748b",marginBottom:5}}>Type</div>
+                <div style={{display:"flex",gap:8}}>
+                  {["Shirt","Pant","Shirt+Pant"].map(t=>(
+                    <button key={t} onClick={()=>setOForm({...oForm,type:t})}
+                      style={{flex:1,padding:"8px 4px",borderRadius:8,border:"none",
+                        background:oForm.type===t?"linear-gradient(135deg,#6366f1,#a855f7)":"#060b17",
+                        color:"#fff",fontSize:12,cursor:"pointer",fontWeight:oForm.type===t?700:400}}>
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {[["କପଡ଼ା ପ୍ରକାର (Fabric)","fabric","text"],["ମୋଟ ଦାମ (₹)","price","number"],["Advance (₹)","advance","number"],["Order Date","orderDate","date"],["Delivery Date","deliveryDate","date"]].map(([label,key,type])=>(
+                <div key={key} style={{marginBottom:10}}>
+                  <div style={{fontSize:12,color:"#64748b",marginBottom:5}}>{label}</div>
+                  <Inp val={oForm[key]} onChange={e=>setOForm({...oForm,[key]:e.target.value})} type={type}/>
+                </div>
+              ))}
+              <div style={{marginBottom:12}}>
+                <div style={{fontSize:12,color:"#64748b",marginBottom:5}}>ବିଶେଷ ଟିପ୍ପଣୀ (Notes)</div>
+                <textarea value={oForm.notes} onChange={e=>setOForm({...oForm,notes:e.target.value})}
+                  style={{width:"100%",padding:"10px 14px",borderRadius:10,border:"1.5px solid #1e293b",background:"#060b17",color:"#f1f5f9",fontSize:14,boxSizing:"border-box",height:70,resize:"none"}}/>
+              </div>
+              <div style={{marginBottom:14}}>
+                <div style={{fontSize:12,color:"#64748b",marginBottom:8}}>Status</div>
+                <div style={{display:"flex",gap:8}}>
+                  {Object.entries(statusMeta).map(([s,{label,color,bg}])=>(
+                    <button key={s} onClick={()=>setOForm({...oForm,status:s})}
+                      style={{flex:1,padding:"8px 4px",borderRadius:8,border:`1.5px solid ${oForm.status===s?color:"#1e293b"}`,
+                        background:oForm.status===s?bg:"#060b17",color:oForm.status===s?color:"#475569",fontSize:12,cursor:"pointer",fontWeight:700}}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button onClick={addOrder}
+                style={{width:"100%",padding:13,background:"linear-gradient(135deg,#0ea5e9,#6366f1,#a855f7)",color:"#fff",border:"none",borderRadius:12,fontSize:15,fontWeight:800,cursor:"pointer"}}>
+                💾 Order Save କର
+              </button>
+            </div>
+          )}
+
+          {(client.orders||[]).length===0?(
+            <div style={{textAlign:"center",padding:"30px 20px",color:"#1e293b"}}>
+              <div style={{fontSize:40}}>📦</div>
+              <div style={{marginTop:8,color:"#334155"}}>କୌଣସି order ନାହିଁ</div>
+            </div>
+          ):[...(client.orders||[])].reverse().map((o,i)=>{
+            const oi=(client.orders.length-1)-i;
+            const {label,color,bg}=statusMeta[o.status];
+            const balance=o.price&&o.advance?o.price-o.advance:null;
+            return(
+              <div key={i} style={{background:"#0f172a",borderRadius:16,padding:16,marginBottom:10,border:`1.5px solid ${color}33`}}>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
+                  <div style={{fontWeight:800,fontSize:16}}>{o.type}</div>
+                  <div style={{background:bg,color,borderRadius:8,padding:"4px 12px",fontSize:12,fontWeight:700}}>{label}</div>
+                </div>
+                {o.fabric&&<div style={{color:"#94a3b8",fontSize:13,marginBottom:4}}>🧵 {o.fabric}</div>}
+                <div style={{display:"flex",gap:12,flexWrap:"wrap",marginBottom:6}}>
+                  {o.price&&<div style={{fontSize:13}}>💰 ₹{o.price}</div>}
+                  {o.advance&&<div style={{fontSize:13,color:"#22c55e"}}>✅ ₹{o.advance} paid</div>}
+                  {balance>0&&<div style={{fontSize:13,color:"#f87171"}}>🔴 ₹{balance} ବାକି</div>}
+                </div>
+                {o.deliveryDate&&<div style={{color:"#64748b",fontSize:12,marginBottom:6}}>🗓️ Delivery: {o.deliveryDate}</div>}
+                {o.notes&&<div style={{color:"#64748b",fontSize:12,marginBottom:10}}>📝 {o.notes}</div>}
+                <div style={{display:"flex",gap:6}}>
+                  {Object.entries(statusMeta).map(([s,{label:sl,color:sc}])=>(
+                    <button key={s} onClick={()=>updateStatus(oi,s)}
+                      style={{flex:1,padding:"7px 4px",borderRadius:8,border:`1.5px solid ${o.status===s?sc:"#1e293b"}`,
+                        background:o.status===s?sc+"22":"transparent",color:o.status===s?sc:"#475569",fontSize:11,cursor:"pointer",fontWeight:700}}>
+                      {sl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
